@@ -1,6 +1,8 @@
 ### InfraPulse
 
-#### An infrastructure automation and application deployment platform that enables users to deploy, monitor and manage applications through a web dashboard, CLI and API.
+#### InfraPulse is an infrastructure automation and application deployment platform designed to simplify how developers and DevOps teams deploy, monitor, and manage applications through a unified web dashboard, CLI, and REST API.
+
+#### Currently in MVP development, InfraPulse has a functional ASP.NET Core backend with application management APIs, PostgreSQL persistence, and Docker-based deployment. Infrastructure automation, monitoring, and web dashboard capabilities are planned for subsequent development phases.
 
 
 ## Backend
