@@ -1,6 +1,17 @@
+using Microsoft.EntityFrameworkCore;
+using InfraPulse.Api.Data;
+
 using InfraPulse.Api.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var connectionString =
+    builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        "Database connection string is not configured.");
+
+builder.Services.AddDbContext<InfraPulseDbContext>(options =>
+    options.UseNpgsql(connectionString));
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -43,16 +54,21 @@ app.MapGet("api/health/weatherforecast", () =>
 // Temporary in-memory application storage
 var applications = new List<InfraPulse.Api.Models.Application>();
 
+
 // GET: Retrieve all applications
-app.MapGet("/api/applications", () =>
+app.MapGet("/api/applications",
+    async (InfraPulseDbContext db) =>
 {
+    var applications = await db.Applications.ToListAsync();
+
     return Results.Ok(applications);
 });
 
 // GET: Retrieve an application by ID
-app.MapGet("/api/applications/{id:guid}", (Guid id) =>
+app.MapGet("/api/applications/{id:guid}",
+    async (Guid id, InfraPulseDbContext db) =>
 {
-    var application = applications.FirstOrDefault(a => a.Id == id);
+    var application = await db.Applications.FindAsync(id);
 
     return application is null
         ? Results.NotFound()
@@ -60,28 +76,37 @@ app.MapGet("/api/applications/{id:guid}", (Guid id) =>
 });
 
 // POST: Register a new application
-app.MapPost("/api/applications", (InfraPulse.Api.Models.Application application) =>
+app.MapPost("/api/applications",
+    async (InfraPulse.Api.Models.Application application,
+           InfraPulseDbContext db) =>
 {
     if (string.IsNullOrWhiteSpace(application.Name) ||
         string.IsNullOrWhiteSpace(application.RepositoryUrl))
     {
-        return Results.BadRequest("Name and RepositoryUrl are required.");
+        return Results.BadRequest(
+            "Name and RepositoryUrl are required.");
     }
 
     application.Id = Guid.NewGuid();
     application.Status = "Pending";
     application.CreatedAt = DateTime.UtcNow;
 
-    applications.Add(application);
+    db.Applications.Add(application);
 
-    return Results.Created($"/api/applications/{application.Id}", application);
+    await db.SaveChangesAsync();
+
+    return Results.Created(
+        $"/api/applications/{application.Id}",
+        application);
 });
 
 // PUT: Update an existing application
 app.MapPut("/api/applications/{id:guid}",
-    (Guid id, InfraPulse.Api.Models.Application updatedApplication) =>
+    async (Guid id,
+           InfraPulse.Api.Models.Application updatedApplication,
+           InfraPulseDbContext db) =>
 {
-    var application = applications.FirstOrDefault(a => a.Id == id);
+    var application = await db.Applications.FindAsync(id);
 
     if (application is null)
     {
@@ -91,26 +116,32 @@ app.MapPut("/api/applications/{id:guid}",
     if (string.IsNullOrWhiteSpace(updatedApplication.Name) ||
         string.IsNullOrWhiteSpace(updatedApplication.RepositoryUrl))
     {
-        return Results.BadRequest("Name and RepositoryUrl are required.");
+        return Results.BadRequest(
+            "Name and RepositoryUrl are required.");
     }
 
     application.Name = updatedApplication.Name;
     application.RepositoryUrl = updatedApplication.RepositoryUrl;
 
+    await db.SaveChangesAsync();
+
     return Results.Ok(application);
 });
 
 // DELETE: Remove an application
-app.MapDelete("/api/applications/{id:guid}", (Guid id) =>
+app.MapDelete("/api/applications/{id:guid}",
+    async (Guid id, InfraPulseDbContext db) =>
 {
-    var application = applications.FirstOrDefault(a => a.Id == id);
+    var application = await db.Applications.FindAsync(id);
 
     if (application is null)
     {
         return Results.NotFound();
     }
 
-    applications.Remove(application);
+    db.Applications.Remove(application);
+
+    await db.SaveChangesAsync();
 
     return Results.NoContent();
 });
