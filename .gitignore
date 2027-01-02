@@ -1,0 +1,17 @@
+# .NET build outputs
+**/bin/
+**/obj/
+
+# Environment variables and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Local configuration
+**/appsettings.*.local.json
+**/appsettings.json
+
+**/appsettings.Development.json
+
+docs/project structure.png

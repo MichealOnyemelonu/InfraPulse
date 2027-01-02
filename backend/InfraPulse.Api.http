@@ -1,0 +1,6 @@
+@InfraPulse.Api_HostAddress = http://localhost:5281
+
+GET {{InfraPulse.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
